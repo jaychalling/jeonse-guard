@@ -1,36 +1,162 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JeonseGuard (전세가드)
 
-## Getting Started
+AI-powered jeonse fraud detection platform that analyzes Korean property registry documents (등기부등본) using Claude Vision API.
 
-First, run the development server:
+## Features
+
+- 📄 Document upload (JPG, PNG, PDF) with mobile camera support
+- 🤖 AI-powered analysis using Claude Sonnet 4 Vision
+- 📊 Risk scoring (0-100) with detailed breakdown
+- 🔍 Extract property info, ownership, and mortgage data
+- 🎯 Transparent risk/safety factor calculation
+- 🔊 TTS voice guide in formal Korean (존댓말)
+- 💳 Toss Payments integration
+- 📱 KakaoTalk sharing functionality
+- 🔒 Redis caching for cost optimization
+- 🛡️ Watermark verification for tamper detection
+
+## Tech Stack
+
+- **Framework**: Next.js 16 (App Router) with TypeScript
+- **Styling**: Tailwind CSS 4 + shadcn/ui (new-york)
+- **Database**: Supabase (PostgreSQL + Storage + Auth)
+- **AI**: Claude Sonnet 4 Vision + Gemini 2.0 Flash (fallback)
+- **Payments**: Toss Payments
+- **TTS**: Google Cloud Text-to-Speech
+- **Caching**: Redis
+- **Deployment**: Vercel
+
+## Setup Instructions
+
+### 1. Install Dependencies
+
+```bash
+npm install
+```
+
+### 2. Environment Variables
+
+Copy `.env.local.example` to `.env.local` and fill in your credentials.
+
+### 3. Set up Supabase
+
+1. Create a new Supabase project at https://supabase.com
+2. Run the migration in `supabase/migrations/001_initial_schema.sql`
+3. Create Storage Buckets: `documents` and `audio` (both private)
+
+### 4. Run Development Server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Visit http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Risk Scoring Algorithm
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**Baseline**: 50 points
 
-## Learn More
+### Risk Factors (Deductions)
+- 압류/가압류 (Seizures): -30 points
+- 경매 진행 중 (Auction): -40 points
+- 개인 근저당 (Personal Mortgages): -25 points
+- 다중 근저당 (3+ Mortgages): -20 points
+- 최근 소유권 변경 (< 1 year): -15 points
 
-To learn more about Next.js, take a look at the following resources:
+### Safety Factors (Additions)
+- 은행 근저당만 (Bank mortgages only): +10 points
+- 전세권 설정 (Lease rights): +15 points
+- 장기 소유 (3+ years): +10 points
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Risk Levels
+- 🟢 0-30: 안전 (Safe)
+- 🟡 31-60: 주의 (Caution)
+- 🔴 61-100: 위험 (Dangerous)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Pricing
 
-## Deploy on Vercel
+- **Free Trial**: 1 free analysis per user
+- **Single**: ₩4,900 (1 analysis)
+- **3-Pack**: ₩12,900 (3 analyses, 12% discount)
+- **10-Pack**: ₩39,000 (10 analyses, 20% discount)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deployment to Vercel
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Prerequisites
+
+1. Create accounts:
+   - Vercel account (https://vercel.com)
+   - Supabase project (https://supabase.com)
+   - Anthropic API key (https://console.anthropic.com)
+   - Google AI API key (https://ai.google.dev)
+   - Toss Payments account (https://www.tosspayments.com)
+
+2. Set up Supabase:
+   - Create a new project
+   - Run migration from `supabase/migrations/001_initial_schema.sql`
+   - Create storage buckets: `documents` and `audio` (private)
+   - Copy connection details
+
+### Deploy Steps
+
+1. **Push to GitHub**
+   ```bash
+   git init
+   git add .
+   git commit -m "Initial commit"
+   git branch -M main
+   git remote add origin <your-repo-url>
+   git push -u origin main
+   ```
+
+2. **Import to Vercel**
+   - Go to https://vercel.com/new
+   - Import your GitHub repository
+   - Configure environment variables (see below)
+
+3. **Environment Variables**
+
+   Add these in Vercel project settings:
+
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+   SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+
+   ANTHROPIC_API_KEY=your_anthropic_api_key
+   GOOGLE_AI_API_KEY=your_google_ai_api_key
+
+   NEXT_PUBLIC_TOSS_CLIENT_KEY=your_toss_client_key
+   TOSS_SECRET_KEY=your_toss_secret_key
+
+   NEXT_PUBLIC_APP_URL=https://your-domain.vercel.app
+   ```
+
+4. **Deploy**
+   - Click "Deploy"
+   - Wait for build to complete
+   - Visit your deployed site
+
+### Post-Deployment Checklist
+
+- [ ] Test authentication (Magic Link)
+- [ ] Test file upload and analysis
+- [ ] Verify Supabase connection
+- [ ] Test payment flow (use test mode)
+- [ ] Check error handling
+- [ ] Verify rate limiting
+- [ ] Test on mobile devices
+- [ ] Configure custom domain (optional)
+
+### Monitoring
+
+- Use Vercel Analytics for performance monitoring
+- Check Supabase dashboard for database queries
+- Monitor API usage:
+  - Anthropic Console for Claude API
+  - Google AI Studio for Gemini API
+  - Toss Payments dashboard for transactions
+
+## License
+
+Proprietary - All rights reserved
